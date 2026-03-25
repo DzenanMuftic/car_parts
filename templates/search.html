@@ -1,0 +1,638 @@
+{% extends "base.html" %}
+{% block title %}Search Parts – AutoHub Parts{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-slate-50">
+
+  <!-- Header -->
+  <header class="bg-brand-900 text-white px-6 py-4 flex items-center gap-4 shadow-lg">
+    <div class="flex items-center gap-2">
+      <i data-lucide="wrench" class="w-6 h-6 text-brand-300"></i>
+      <span class="font-bold text-lg">AutoHub Parts</span>
+    </div>
+    <nav class="ml-auto flex items-center gap-4 text-sm">
+      <a href="/" class="text-brand-300 hover:text-white transition-colors flex items-center gap-1.5">
+        <i data-lucide="message-circle" class="w-4 h-4"></i> AI Chat
+      </a>
+      <a href="/orders" class="text-brand-300 hover:text-white transition-colors flex items-center gap-1.5">
+        <i data-lucide="clipboard-list" class="w-4 h-4"></i> Orders
+      </a>
+    </nav>
+  </header>
+
+  <div class="max-w-3xl mx-auto px-4 py-8">
+
+    <!-- Search card -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 mb-8">
+      <h1 class="text-xl font-bold text-slate-800 mb-1 flex items-center gap-2">
+        <i data-lucide="search" class="w-5 h-5 text-brand-600"></i>
+        Find Car Parts
+      </h1>
+      <p class="text-slate-400 text-sm mb-6">Select your vehicle and the part you need</p>
+
+      <form id="searchForm" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+        <!-- Brand -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">Brand</label>
+          <select id="brandSelect" required
+                  class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white
+                         focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent">
+            <option value="">— Select brand —</option>
+          </select>
+        </div>
+
+        <!-- Model -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">Model</label>
+          <select id="modelSelect" required disabled
+                  class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white
+                         focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent
+                         disabled:opacity-40 disabled:cursor-not-allowed">
+            <option value="">— Select model —</option>
+          </select>
+        </div>
+
+        <!-- Year range -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">Year Range</label>
+          <select id="yearSelect" required disabled
+                  class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white
+                         focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent
+                         disabled:opacity-40 disabled:cursor-not-allowed">
+            <option value="">— Select year range —</option>
+          </select>
+        </div>
+
+        <!-- Fuel -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">Fuel Type</label>
+          <select id="fuelSelect"
+                  class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white
+                         focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent">
+            <option value="">— Any —</option>
+          </select>
+        </div>
+
+        <!-- Part category (full width) -->
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">Part Category</label>
+
+          <!-- Step 1: load button -->
+          <div id="catLoadRow" class="flex items-center gap-3">
+            <button type="button" id="catLoadBtn" onclick="fetchCategories()"
+                    class="flex items-center gap-2 bg-brand-600 hover:bg-brand-700 active:bg-brand-800
+                           text-white text-sm font-bold px-5 py-2.5 rounded-xl transition-colors
+                           disabled:opacity-50 disabled:cursor-not-allowed">
+              <i data-lucide="loader-2" id="catSpinner" class="w-4 h-4 hidden animate-spin"></i>
+              <i data-lucide="search" id="catIcon" class="w-4 h-4"></i>
+              PRETRAŽI – Load from silux.hr
+            </button>
+            <span id="catStatus" class="text-xs text-slate-400">Select brand, model &amp; year first</span>
+          </div>
+
+          <!-- Step 2: category select (hidden until loaded) -->
+          <select id="categorySelect" disabled
+                  class="hidden w-full mt-3 border border-brand-400 rounded-xl px-3 py-2.5 text-sm bg-white
+                         focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent">
+            <option value="">— Select category —</option>
+          </select>
+
+          <!-- Fallback manual input (shown on error) -->
+          <div id="catFallback" class="hidden mt-3">
+            <p class="text-xs text-slate-400 mb-1">Or type manually:</p>
+            <div class="relative">
+              <i data-lucide="wrench" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
+              <input type="text" id="partInput"
+                     placeholder="e.g. kočne pločice, farovi, amortizer…"
+                     class="w-full border border-slate-300 rounded-xl pl-9 pr-4 py-2.5 text-sm
+                            focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <div class="sm:col-span-2">
+          <button type="submit" id="searchBtn"
+                  class="w-full bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white font-semibold
+                         rounded-xl py-3 flex items-center justify-center gap-2 transition-colors
+                         disabled:opacity-50 disabled:cursor-not-allowed">
+            <i data-lucide="search" id="btnIcon" class="w-4 h-4"></i>
+            <i data-lucide="loader-2" id="btnSpinner" class="w-4 h-4 hidden animate-spin"></i>
+            <span id="btnText">Search Parts</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Error banner -->
+    <div id="searchError" class="hidden bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl p-4 mb-6 flex items-start gap-2">
+      <i data-lucide="alert-circle" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+      <span id="searchErrorMsg"></span>
+    </div>
+
+    <!-- No results -->
+    <div id="noResults" class="hidden text-center py-16">
+      <i data-lucide="package-x" class="w-14 h-14 text-slate-300 mx-auto mb-3"></i>
+      <p class="text-slate-600 font-semibold">No parts found</p>
+      <p class="text-slate-400 text-sm mt-1">Try a different part name or adjust your vehicle selection</p>
+    </div>
+
+    <!-- Results -->
+    <div id="resultsSection" class="hidden">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-bold text-slate-700 flex items-center gap-2">
+          <i data-lucide="package" class="w-4 h-4 text-brand-600"></i>
+          <span id="resultsTitle">Results</span>
+        </h2>
+        <span id="resultsMeta" class="text-xs text-slate-400"></span>
+      </div>
+      <div id="resultsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Order Modal -->
+<div id="orderModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md animate-slide-up">
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-800">Place Order</h3>
+        <button onclick="closeOrderModal()" class="text-slate-400 hover:text-slate-600" aria-label="Close">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="bg-slate-50 rounded-xl p-3 mb-4 flex gap-3">
+        <img id="modalPartImg" class="w-16 h-16 object-cover rounded-lg flex-shrink-0 bg-slate-200"
+             src="" alt="" onerror="this.src='/static/noimg.svg'" />
+        <div class="min-w-0">
+          <p id="modalPartName" class="font-semibold text-sm text-slate-800 truncate"></p>
+          <p id="modalPartCar"  class="text-xs text-slate-500 mt-0.5"></p>
+          <p id="modalPartPrice" class="text-brand-600 font-bold mt-1 text-sm"></p>
+        </div>
+      </div>
+      <form id="orderForm" onsubmit="submitOrder(event)" class="space-y-3">
+        <input type="hidden" id="o_part_name" /><input type="hidden" id="o_part_url" />
+        <input type="hidden" id="o_part_image" /><input type="hidden" id="o_original_price" />
+        <input type="hidden" id="o_final_price" /><input type="hidden" id="o_currency" />
+        <input type="hidden" id="o_car_brand" /><input type="hidden" id="o_car_model" />
+        <input type="hidden" id="o_car_year" /><input type="hidden" id="o_fuel_type" />
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Your Name *</label>
+          <input type="text" id="o_customer_name" required
+                 class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Email *</label>
+          <input type="email" id="o_customer_email" required
+                 class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Phone</label>
+          <input type="tel" id="o_customer_phone"
+                 class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Notes</label>
+          <textarea id="o_notes" rows="2"
+                    class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 resize-none"></textarea>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeOrderModal()"
+                  class="flex-1 border border-slate-300 text-slate-700 rounded-xl py-2.5 text-sm font-medium hover:bg-slate-50 transition-colors">
+            Cancel
+          </button>
+          <button type="submit" id="orderSubmitBtn"
+                  class="flex-1 bg-brand-600 hover:bg-brand-700 text-white rounded-xl py-2.5 text-sm font-bold transition-colors">
+            Confirm Order
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="hidden fixed bottom-6 right-6 bg-green-600 text-white px-5 py-3 rounded-xl shadow-lg text-sm font-medium z-50 animate-fade-in"></div>
+
+<script>
+/* =========================================================
+   State
+   ========================================================= */
+const $ = id => document.getElementById(id);
+let currentCar = {};
+let pendingOrderPart = null;
+
+/* =========================================================
+   Boot
+   ========================================================= */
+document.addEventListener('DOMContentLoaded', async () => {
+  await Promise.all([loadBrands(), loadFuels()]);
+
+  $('brandSelect').addEventListener('change', async () => {
+    const brand = $('brandSelect').value;
+    resetSelect($('modelSelect'), '— Select model —');
+    resetSelect($('yearSelect'),  '— Select year range —');
+    $('modelSelect').disabled = true;
+    $('yearSelect').disabled  = true;
+    resetCategorySelect();
+    if (brand) {
+      await loadModels(brand);
+      $('modelSelect').disabled = false;
+    }
+  });
+
+  $('modelSelect').addEventListener('change', async () => {
+    const brand = $('brandSelect').value;
+    const model = $('modelSelect').value;
+    resetSelect($('yearSelect'), '— Select year range —');
+    $('yearSelect').disabled = true;
+    resetCategorySelect();
+    if (model) {
+      await loadYearRanges(brand, model);
+      $('yearSelect').disabled = false;
+    }
+  });
+
+  $('yearSelect').addEventListener('change', () => {
+    resetCategorySelect();
+  });
+
+  $('searchForm').addEventListener('submit', doSearch);
+  $('orderModal').addEventListener('click', e => {
+    if (e.target === $('orderModal')) closeOrderModal();
+  });
+});
+
+/* =========================================================
+   Load selects from SQLite API (zero live silux.hr calls)
+   ========================================================= */
+async function loadBrands() {
+  const brands = await apiFetch('/api/brands');
+  const sel = $('brandSelect');
+  brands.forEach(b => addOption(sel, b, b));
+}
+
+async function loadModels(brand) {
+  const models = await apiFetch('/api/models?brand=' + enc(brand));
+  const sel = $('modelSelect');
+  models.forEach(m => addOption(sel, m, m));
+}
+
+async function loadYearRanges(brand, model) {
+  const years = await apiFetch(
+    '/api/year_ranges?brand=' + enc(brand) + '&model=' + enc(model)
+  );
+  const sel = $('yearSelect');
+  years.forEach(y => addOption(sel, y, y));
+}
+
+async function loadFuels() {
+  const fuels = await apiFetch('/api/fuels');
+  const sel = $('fuelSelect');
+  fuels.forEach(f => addOption(sel, f.value, f.label));
+}
+
+async function apiFetch(url) {
+  try {
+    const r = await fetch(url);
+    return await r.json();
+  } catch { return []; }
+}
+
+function addOption(sel, value, text) {
+  const o = document.createElement('option');
+  o.value = value;
+  o.textContent = text;
+  sel.appendChild(o);
+}
+
+function resetSelect(sel, placeholder) {
+  sel.innerHTML = `<option value="">${placeholder}</option>`;
+}
+
+// renderPartChips removed – replaced by silux.hr category loader
+
+/* =========================================================
+   Search
+   ========================================================= */
+async function fetchCategories() {
+  const brand     = $('brandSelect').value;
+  const model     = $('modelSelect').value;
+  const yearRange = $('yearSelect').value;
+
+  if (!brand) { showToast('Please select a brand first', true); return; }
+
+  setCatLoading(true);
+  $('catStatus').textContent = 'Loading categories from silux.hr…';
+
+  try {
+    const resp = await fetch(
+      `/api/categories?brand=${enc(brand)}&model=${enc(model)}&year_range=${enc(yearRange)}`
+    );
+    const data = await resp.json();
+    const cats = data.categories || [];
+
+    if (cats.length === 0) {
+      $('catStatus').textContent = 'No categories found – use manual input below';
+      $('catFallback').classList.remove('hidden');
+      return;
+    }
+
+    const sel = $('categorySelect');
+    sel.innerHTML = '<option value="">— Select category —</option>';
+    // cats is now [{name, url, slug}]
+    cats.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.url || c;          // url as value; fallback for plain strings
+      opt.textContent = c.name || c;   // name as display
+      sel.appendChild(opt);
+    });
+    sel.disabled = false;
+    sel.classList.remove('hidden');
+    $('catStatus').textContent = `${cats.length} categories loaded`;
+    $('catFallback').classList.add('hidden');
+    if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [$('catLoadRow')] });
+  } catch (err) {
+    $('catStatus').textContent = 'Failed to load – use manual input below';
+    $('catFallback').classList.remove('hidden');
+  } finally {
+    setCatLoading(false);
+  }
+}
+
+function setCatLoading(on) {
+  $('catLoadBtn').disabled = on;
+  $('catSpinner').classList.toggle('hidden', !on);
+  $('catIcon').classList.toggle('hidden', on);
+}
+
+function resetCategorySelect() {
+  const sel = $('categorySelect');
+  sel.innerHTML = '<option value="">— Select category —</option>';
+  sel.disabled = true;
+  sel.classList.add('hidden');
+  $('catStatus').textContent = 'Select brand, model & year first';
+  $('catFallback').classList.add('hidden');
+  const fi = $('partInput');
+  if (fi) fi.value = '';
+}
+
+async function doSearch(e) {
+  e.preventDefault();
+
+  const brand     = $('brandSelect').value;
+  const model     = $('modelSelect').value;
+  const yearRange = $('yearSelect').value;
+  const fuelType  = $('fuelSelect').value;
+
+  // Category select takes priority; fallback to manual text input
+  const catSel    = $('categorySelect');
+  const partInput = $('partInput');
+  let partName, categoryUrl;
+
+  if (catSel && !catSel.disabled && catSel.value) {
+    // catSel.value is the URL path (e.g. /proizvodi/rasvjeta/farovi)
+    // catSel.options[catSel.selectedIndex].text is the display name
+    categoryUrl = catSel.value;
+    partName = catSel.options[catSel.selectedIndex].text;
+  } else {
+    categoryUrl = null;
+    partName = partInput ? partInput.value.trim() : '';
+  }
+
+  if (!partName) {
+    showToast('Please load and select a category, or type a part name', true);
+    return;
+  }
+
+  // UI reset
+  $('searchError').classList.add('hidden');
+  $('noResults').classList.add('hidden');
+  $('resultsSection').classList.add('hidden');
+  setSearching(true);
+
+  currentCar = { brand, model, year_range: yearRange, fuel_type: fuelType, part_name: partName };
+
+  try {
+    const resp = await fetch('/api/search_parts', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ brand, model, year_range: yearRange, fuel_type: fuelType, part_name: partName, category_url: categoryUrl }),
+    });
+    const data = await resp.json();
+
+    if (!data.success && !data.parts?.length) {
+      showError(data.message || 'Search failed – try a different part name.');
+      return;
+    }
+
+    const allParts = data.parts || [];
+    const parts = allParts.filter(p => p.available !== false &&
+      !(p.availability_text || '').toLowerCase().includes('nema'));
+    if (parts.length === 0) {
+      $('noResults').classList.remove('hidden');
+    } else {
+      renderResults(parts);
+    }
+
+  } catch (err) {
+    showError('Network error: ' + err.message);
+  } finally {
+    setSearching(false);
+  }
+}
+
+function setSearching(on) {
+  $('searchBtn').disabled = on;
+  $('btnIcon').classList.toggle('hidden', on);
+  $('btnSpinner').classList.toggle('hidden', !on);
+  $('btnText').textContent = on ? 'Searching on silux.hr…' : 'Search Parts';
+}
+
+function showError(msg) {
+  $('searchErrorMsg').textContent = msg;
+  $('searchError').classList.remove('hidden');
+  if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [$('searchError')] });
+}
+
+/* =========================================================
+   Results
+   ========================================================= */
+const EUR_TO_KM = 1.95583;
+function toKM(eurPrice) {
+  if (eurPrice == null) return null;
+  return Math.round((parseFloat(eurPrice) * EUR_TO_KM + 100) * 100) / 100;
+}
+
+function renderResults(parts) {
+  const grid = $('resultsGrid');
+  grid.innerHTML = '';
+
+  $('resultsTitle').textContent =
+    `${parts.length} result${parts.length !== 1 ? 's' : ''}`;
+  $('resultsMeta').textContent =
+    [currentCar.brand, currentCar.model, currentCar.year_range]
+      .filter(Boolean).join(' · ');
+
+  parts.forEach(part => {
+    const price = toKM(part.price_with_margin ?? part.price);
+    const orig  = toKM(part.original_price ?? null);
+    const cur   = 'KM';
+    const avail = true;
+    const img   = part.image || '';
+
+    const card = document.createElement('div');
+    card.className = 'bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow flex flex-col';
+
+    card.innerHTML = `
+      <div class="aspect-video bg-slate-100 flex items-center justify-center overflow-hidden">
+        ${img
+          ? `<img src="${esc(img)}" alt="${esc(part.name)}" class="w-full h-full object-cover"
+                  onerror="this.parentElement.innerHTML='<i data-lucide=\\'wrench\\' class=\\'w-8 h-8 text-slate-300\\'></i>'" />`
+          : '<i data-lucide="wrench" class="w-8 h-8 text-slate-300"></i>'}
+      </div>
+      <div class="p-3 flex flex-col flex-1">
+        <p class="text-xs font-semibold text-slate-800 leading-snug line-clamp-2 mb-2">${esc(part.name)}</p>
+        <div class="flex items-center gap-1.5 mb-2">
+          <span class="w-2 h-2 rounded-full ${avail ? 'bg-green-400' : 'bg-red-400'}"></span>
+          <span class="text-xs ${avail ? 'text-green-600' : 'text-red-500'}">
+            ${esc(part.availability_text || (avail ? 'Na zalihi' : 'Nije na zalihi'))}
+          </span>
+        </div>
+        ${price
+          ? `<div class="mt-auto mb-2">
+               <p class="text-brand-600 font-bold text-sm">${fmt(price, cur)}</p>
+               ${orig && orig !== price ? `<p class="text-slate-400 text-xs line-through">${fmt(orig, cur)}</p>` : ''}
+               <p class="text-slate-400 text-xs">incl. 20% margin</p>
+             </div>`
+          : '<p class="text-xs text-slate-400 mt-auto mb-2">Price on request</p>'}
+        <button
+          class="w-full bg-brand-600 hover:bg-brand-700 text-white rounded-lg py-1.5 text-xs font-semibold
+                 flex items-center justify-center gap-1 transition-colors ${avail ? '' : 'opacity-50 cursor-not-allowed'}"
+          ${avail ? '' : 'disabled'}
+          onclick='openOrderModal(${JSON.stringify({
+            part_name:      part.name,
+            part_url:       part.url || '',
+            part_image:     part.image || '',
+            original_price: orig,
+            final_price:    price,
+            currency:       cur,
+            car_brand:      currentCar.brand || '',
+            car_model:      currentCar.model || '',
+            car_year:       currentCar.year_range || '',
+            fuel_type:      currentCar.fuel_type || '',
+          })})'>
+          <i data-lucide="shopping-cart" class="w-3 h-3"></i>
+          ${avail ? 'Order' : 'Out of stock'}
+        </button>
+        ${part.url
+          ? `<a href="${esc(part.url)}" target="_blank" rel="noopener"
+                class="mt-1 flex items-center justify-center gap-1 text-brand-500 hover:underline text-xs">
+               <i data-lucide="external-link" class="w-3 h-3"></i> View on silux.hr
+             </a>`
+          : ''}
+      </div>`;
+
+    grid.appendChild(card);
+    if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [card] });
+  });
+
+  $('resultsSection').classList.remove('hidden');
+  $('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* =========================================================
+   Order modal
+   ========================================================= */
+function openOrderModal(partData) {
+  pendingOrderPart = partData;
+  $('o_part_name').value      = partData.part_name      || '';
+  $('o_part_url').value       = partData.part_url        || '';
+  $('o_part_image').value     = partData.part_image      || '';
+  $('o_original_price').value = partData.original_price  ?? '';
+  $('o_final_price').value    = partData.final_price     ?? '';
+  $('o_currency').value       = partData.currency        || 'EUR';
+  $('o_car_brand').value      = partData.car_brand       || '';
+  $('o_car_model').value      = partData.car_model       || '';
+  $('o_car_year').value       = partData.car_year        || '';
+  $('o_fuel_type').value      = partData.fuel_type       || '';
+
+  $('modalPartName').textContent  = partData.part_name || '';
+  $('modalPartCar').textContent   = [partData.car_brand, partData.car_model, partData.car_year].filter(Boolean).join(' · ');
+  $('modalPartPrice').textContent = fmt(partData.final_price, partData.currency || 'EUR') + ' (incl. 20% margin)';
+
+  const img = $('modalPartImg');
+  img.src = partData.part_image || '/static/noimg.svg';
+  ['o_customer_name','o_customer_email','o_customer_phone','o_notes'].forEach(id => $(id).value = '');
+  $('orderModal').classList.remove('hidden');
+}
+
+function closeOrderModal() {
+  $('orderModal').classList.add('hidden');
+  pendingOrderPart = null;
+}
+
+async function submitOrder(e) {
+  e.preventDefault();
+  const btn = $('orderSubmitBtn');
+  btn.disabled = true; btn.textContent = 'Placing order…';
+
+  const payload = {
+    part_name:      $('o_part_name').value,
+    part_url:       $('o_part_url').value,
+    part_image:     $('o_part_image').value,
+    original_price: parseFloat($('o_original_price').value) || null,
+    final_price:    parseFloat($('o_final_price').value)    || null,
+    currency:       $('o_currency').value,
+    car_brand:      $('o_car_brand').value,
+    car_model:      $('o_car_model').value,
+    car_year:       $('o_car_year').value,
+    fuel_type:      $('o_fuel_type').value,
+    customer_name:  $('o_customer_name').value,
+    customer_email: $('o_customer_email').value,
+    customer_phone: $('o_customer_phone').value,
+    notes:          $('o_notes').value,
+  };
+
+  try {
+    const resp = await fetch('/api/order', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    if (data.success) {
+      closeOrderModal();
+      showToast(`✓ Order #${data.order_id} placed! We'll contact you soon.`);
+    } else {
+      throw new Error(data.error || 'Unknown error');
+    }
+  } catch (err) {
+    showToast('❌ Failed: ' + err.message, true);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Confirm Order';
+  }
+}
+
+/* =========================================================
+   Helpers
+   ========================================================= */
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function fmt(val, cur) {
+  const n = parseFloat(val);
+  return (val != null && !isNaN(n)) ? `${n.toFixed(2)} ${cur}` : 'N/A';
+}
+function enc(s) { return encodeURIComponent(s); }
+function showToast(msg, isError = false) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = t.className.replace(/bg-\w+-600/, isError ? 'bg-red-600' : 'bg-green-600');
+  t.classList.remove('hidden');
+  setTimeout(() => t.classList.add('hidden'), 4000);
+}
+</script>
+{% endblock %}
