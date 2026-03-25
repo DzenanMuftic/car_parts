@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}AutoHub – Car Parts AI Assistant{% endblock %}
+
+{% block body %}
+<div class="flex h-screen overflow-hidden">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="hidden md:flex flex-col w-64 bg-brand-900 text-white flex-shrink-0">
+    <!-- Logo -->
+    <div class="p-5 border-b border-brand-700">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">🔧</span>
+        <div>
+          <h1 class="font-bold text-lg leading-tight">AutoHub Parts</h1>
+          <p class="text-brand-300 text-xs">AI-Powered Assistant</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Progress tracker -->
+    <div class="p-4 flex-1">
+      <p class="text-brand-300 text-xs font-semibold uppercase tracking-wider mb-3">Your Selection</p>
+      <div id="selectionTracker" class="space-y-2 text-sm">
+        <div class="tracker-item opacity-40" id="track-brand">
+          <span class="text-brand-300">Brand</span>
+          <span class="val ml-1 font-medium text-white" id="val-brand">—</span>
+        </div>
+        <div class="tracker-item opacity-40" id="track-model">
+          <span class="text-brand-300">Model</span>
+          <span class="val ml-1 font-medium text-white" id="val-model">—</span>
+        </div>
+        <div class="tracker-item opacity-40" id="track-year">
+          <span class="text-brand-300">Year</span>
+          <span class="val ml-1 font-medium text-white" id="val-year">—</span>
+        </div>
+        <div class="tracker-item opacity-40" id="track-fuel">
+          <span class="text-brand-300">Fuel</span>
+          <span class="val ml-1 font-medium text-white" id="val-fuel">—</span>
+        </div>
+        <div class="tracker-item opacity-40" id="track-part">
+          <span class="text-brand-300">Part</span>
+          <span class="val ml-1 font-medium text-white" id="val-part">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nav links -->
+    <div class="p-4 border-t border-brand-700 space-y-1 text-sm">
+      <a href="/" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-brand-700 text-white font-medium">
+        <span>💬</span> New Search
+      </a>
+      <a href="/orders" class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-brand-800 text-brand-200 transition-colors">
+        <span>📋</span> My Orders
+      </a>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN AREA ===== -->
+  <div class="flex flex-col flex-1 overflow-hidden">
+
+    <!-- Mobile header -->
+    <header class="md:hidden flex items-center gap-3 px-4 py-3 bg-brand-900 text-white shadow">
+      <span class="text-xl">🔧</span>
+      <h1 class="font-bold">AutoHub Parts</h1>
+      <a href="/orders" class="ml-auto text-brand-300 text-sm">Orders</a>
+    </header>
+
+    <!-- ===== CHAT MESSAGES ===== -->
+    <div id="chatMessages" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
+      <!-- Welcome message injected by JS -->
+    </div>
+
+    <!-- ===== PARTS RESULTS PANEL ===== -->
+    <div id="partsPanel" class="hidden border-t bg-white">
+      <div class="p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-semibold text-slate-700" id="partsPanelTitle">Search Results</h2>
+          <button onclick="document.getElementById('partsPanel').classList.add('hidden')"
+                  class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+        </div>
+        <div id="partsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 max-h-72 overflow-y-auto pb-1">
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== INPUT AREA ===== -->
+    <div class="border-t bg-white p-3 md:p-4">
+      <!-- Quick suggestion chips -->
+      <div id="chipBar" class="flex flex-wrap gap-2 mb-3 empty:hidden"></div>
+
+      <div class="flex items-end gap-2">
+        <div class="flex-1 relative">
+          <textarea
+            id="userInput"
+            rows="1"
+            placeholder="Type your message…"
+            class="w-full resize-none rounded-xl border border-slate-300 px-4 py-3 pr-12
+                   text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent
+                   transition-shadow max-h-32 overflow-y-auto"
+          ></textarea>
+        </div>
+        <button
+          id="sendBtn"
+          class="flex-shrink-0 bg-brand-600 hover:bg-brand-700 active:bg-brand-800
+                 text-white rounded-xl px-5 py-3 font-medium text-sm transition-colors
+                 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+        >
+          <span id="sendIcon">Send</span>
+          <svg id="spinIcon" class="hidden animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-slate-400 mt-2 text-center">
+        Powered by Claude AI · Prices from autohub.ba + 20% service margin
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ORDER MODAL ===== -->
+<div id="orderModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md animate-slide-up">
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-800">Place Order</h3>
+        <button onclick="closeOrderModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+      </div>
+
+      <!-- Part summary -->
+      <div id="modalPartSummary" class="bg-slate-50 rounded-xl p-3 mb-4 flex gap-3">
+        <img id="modalPartImg" class="w-16 h-16 object-cover rounded-lg flex-shrink-0 bg-slate-200" src="" alt="" onerror="this.src='/static/noimg.svg'" />
+        <div class="min-w-0">
+          <p id="modalPartName" class="font-semibold text-sm text-slate-800 truncate"></p>
+          <p id="modalPartCar"  class="text-xs text-slate-500 mt-0.5"></p>
+          <p id="modalPartPrice" class="text-brand-600 font-bold mt-1 text-sm"></p>
+        </div>
+      </div>
+
+      <form id="orderForm" onsubmit="submitOrder(event)" class="space-y-3">
+        <input type="hidden" id="o_part_name" />
+        <input type="hidden" id="o_part_url" />
+        <input type="hidden" id="o_part_image" />
+        <input type="hidden" id="o_original_price" />
+        <input type="hidden" id="o_final_price" />
+        <input type="hidden" id="o_currency" />
+        <input type="hidden" id="o_car_brand" />
+        <input type="hidden" id="o_car_model" />
+        <input type="hidden" id="o_car_year" />
+        <input type="hidden" id="o_fuel_type" />
+
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Your Name *</label>
+          <input type="text" id="o_customer_name" required
+                 class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Email *</label>
+          <input type="email" id="o_customer_email" required
+                 class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Phone</label>
+          <input type="tel" id="o_customer_phone"
+                 class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Notes</label>
+          <textarea id="o_notes" rows="2"
+                    class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 resize-none"></textarea>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeOrderModal()"
+                  class="flex-1 border border-slate-300 text-slate-700 rounded-xl py-2.5 text-sm font-medium hover:bg-slate-50 transition-colors">
+            Cancel
+          </button>
+          <button type="submit" id="orderSubmitBtn"
+                  class="flex-1 bg-brand-600 hover:bg-brand-700 text-white rounded-xl py-2.5 text-sm font-bold transition-colors">
+            Confirm Order
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SUCCESS TOAST ===== -->
+<div id="toast" class="hidden fixed bottom-6 right-6 bg-green-600 text-white px-5 py-3 rounded-xl shadow-lg text-sm font-medium z-50 animate-fade-in">
+  ✓ Order placed successfully!
+</div>
+
+<script src="/static/js/app.js"></script>
+{% endblock %}
